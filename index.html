@@ -48,8 +48,8 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
 .cta{display:flex;gap:10px;flex-wrap:wrap}.cta button{padding:13px 22px;border-radius:12px;border:1px solid #3b465c;background:#293348;color:#fff;font:800 15px system-ui;cursor:pointer}.cta button.primary{background:var(--gold);border-color:var(--gold);color:#171717}
 .strip{display:grid;grid-template-columns:repeat(8,1fr);height:10px;border-radius:5px;overflow:hidden;margin-top:26px}.strip i{background:#82956d}.strip i:nth-child(odd){background:#eee2c9}
 .about{margin-top:40px}.about h2{font-size:20px;margin:30px 0 12px}.about p,.about li{color:#c3cce0;line-height:1.65;font-size:15px}.about ul,.about ol{padding-left:20px;margin:0}
-.ladder{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;grid-auto-flow:column;grid-template-rows:repeat(5,auto)}.ladder div{background:var(--panel);border-radius:9px;padding:8px 12px;font-size:14px}.ladder b{color:var(--gold);display:inline-block;min-width:26px}
-#game{scroll-margin-top:12px}
+.ladder{display:grid;gap:6px}.ladder div{display:flex;justify-content:space-between;gap:10px;background:var(--panel);border-radius:9px;padding:8px 12px;font-size:14px}.ladder b{color:var(--gold);display:inline-block;min-width:26px}
+#game,#rank{scroll-margin-top:12px}#rankElo{font-size:20px;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -59,7 +59,7 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
  <header class="hero">
   <h1>Сыграйте с другом, ботом <span>или научитесь с нуля</span></h1>
   <p>Шахматы прямо в браузере. Без регистрации и установки.</p>
-  <div class="cta"><button class="primary" id="goPlay">Играть</button><button id="goOnline">🌐 Играть онлайн</button><button id="goLearn">Учиться</button></div>
+  <div class="cta"><button class="primary" id="goRated">🏆 Найти соперника</button><button id="goPlay">Играть</button><button id="goOnline">🌐 С другом онлайн</button><button id="goLearn">Учиться</button></div>
   <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
  </header>
  <div id="game">
@@ -72,10 +72,11 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
    <div class="setup" id="trainBox" style="margin:10px 0 0"><label>Сила соперника<select id="trainLevel"></select></label></div>
   </div>
   <div class="setup" id="setup">
-   <label>Соперник<select id="mode"><option value="friend">Друг</option><option value="bot">Бот</option><option value="online">Друг по ссылке</option></select></label>
+   <label>Соперник<select id="mode"><option value="friend">Друг</option><option value="bot">Бот</option><option value="rated">🏆 Рейтинг</option><option value="online">Друг по ссылке</option></select></label>
    <label id="levelBox" hidden>Уровень<select id="level"></select></label>
    <label id="colorBox" hidden>Вы играете<select id="color"><option value="w">Белыми</option><option value="b">Чёрными</option></select></label>
   </div>
+  <div class="box" id="rank" hidden style="margin:0 0 14px"><b id="rankElo"></b><div id="rankFoe"></div><div class="sub" id="rankStat"></div></div>
   <div class="status"><div><div class="turn" id="turn">Ход белых</div><div class="sub" id="hint">Выбери фигуру, затем клетку назначения</div></div><div class="sub" id="count">Ходов: 0</div></div>
   <div class="board" id="board" aria-label="Шахматная доска"></div>
   <div class="promo" id="promo"></div>
@@ -91,8 +92,10 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
  <div class="about">
   <h2>Как играть</h2>
   <ul><li><b>С другом за одним телефоном:</b> ходите по очереди.</li><li class="net-only"><b>С другом по ссылке:</b> выберите этого соперника и отправьте приглашение.</li><li><b>С ботом:</b> выберите уровень и цвет.</li></ul>
-  <h2>10 уровней бота</h2>
-  <div class="ladder"><div><b>1</b>Новичок</div><div><b>2</b>Ученик</div><div><b>3</b>Лёгкий</div><div><b>4</b>Любитель</div><div><b>5</b>Средний</div><div><b>6</b>Уверенный</div><div><b>7</b>Сильный</div><div><b>8</b>Эксперт</div><div><b>9</b>Мастер</div><div><b>10</b>Максимум</div></div>
+  <h2>Рейтинг</h2>
+  <p>Нажмите «Найти соперника»: сайт сам подберёт бота по вашему эло. Старт с 0, победа поднимает рейтинг, поражение опускает. «Назад» в таких партиях отключён. Это рейтинг только этого сайта, он хранится в вашем браузере.</p>
+  <h2>Уровни ботов и эло</h2>
+  <div class="ladder"><div><span><b>1</b>Новичок</span><span>без рейтинга</span></div><div><span><b>2</b>Ученик</span><span>0–150</span></div><div><span><b>3</b>Лёгкий</span><span>151–300</span></div><div><span><b>4</b>Любитель</span><span>301–450</span></div><div><span><b>5</b>Средний</span><span>451–600</span></div><div><span><b>6</b>Уверенный</span><span>601–750</span></div><div><span><b>7</b>Сильный</span><span>751–900</span></div><div><span><b>8</b>Эксперт</span><span>901–1150</span></div><div><span><b>9</b>Мастер</span><span>1151–1450</span></div><div><span><b>10</b>Максимум</span><span>1451+</span></div></div>
   <h2>Обучение</h2>
   <p>Десять коротких уроков: ходы фигур, рокировка, шах, мат и вилка. Потом партия с тренером, который разбирает ваши ходы.</p>
   <h2>Как сделать рокировку</h2>
@@ -102,7 +105,7 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
 </main>
 <div class="win" id="win" role="dialog" aria-labelledby="winTitle">
  <div id="confetti" aria-hidden="true"></div>
- <div class="card"><div class="crown" id="crown">👑</div><h2 id="winTitle"></h2><p>Шах и мат!</p><button class="primary" id="again">Новая игра</button><button id="close">Посмотреть доску</button></div>
+ <div class="card"><div class="crown" id="crown">👑</div><h2 id="winTitle"></h2><p id="winText">Шах и мат!</p><button class="primary" id="again">Новая игра</button><button id="close">Посмотреть доску</button></div>
 </div>
 <script>
 "use strict";
@@ -193,12 +196,20 @@ function notation(m,before,after){
  }
  if(inCheck(after)){s+=legalMoves(after).length?"+":"#";}return s;
 }
-function showWin(){
+function popup(icon,title,text,party){
  const box=$("confetti");box.innerHTML="";
- for(let k=0;k<70;k++){const e=document.createElement("i");e.className="confetti";e.style.cssText=`left:${Math.random()*100}%;background:${["#e4b85c","#ff6b6b","#4dd4ac","#6ea8ff","#fff"][k%5]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*2}s`;box.appendChild(e);}
- const lost=mode!=="friend"&&state.turn===human;if(lost)box.innerHTML="";
- $("crown").textContent=lost?(mode==="bot"?"🤖":"🏳️"):"👑";
- $("winTitle").textContent=mode!=="friend"?(lost?(mode==="bot"?"Бот победил":"Вы проиграли"):"Вы победили!"):state.turn==="w"?"Победили чёрные!":"Победили белые!";$("win").classList.add("show");
+ if(party)for(let k=0;k<70;k++){const e=document.createElement("i");e.className="confetti";e.style.cssText=`left:${Math.random()*100}%;background:${["#e4b85c","#ff6b6b","#4dd4ac","#6ea8ff","#fff"][k%5]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*2}s`;box.appendChild(e);}
+ $("crown").textContent=icon;$("winTitle").textContent=title;$("winText").textContent=text;
+ $("again").textContent=mode==="rated"?"Следующий соперник":"Новая игра";$("win").classList.add("show");
+}
+function showWin(){
+ const lost=mode!=="friend"&&state.turn===human;
+ popup(lost?(mode==="bot"?"🤖":"🏳️"):"👑",mode!=="friend"?(lost?(mode==="bot"?"Бот победил":"Вы проиграли"):"Вы победили!"):state.turn==="w"?"Победили чёрные!":"Победили белые!","Шах и мат!",!lost);
+}
+function showResult(){
+ if(mode!=="rated"||!rated||!rated.over)return;
+ const {score,delta,why}=rated;
+ popup(score===1?"👑":score===0?"🤖":"🤝",score===1?"Вы победили!":score===0?"Поражение":"Ничья",`${why} Эло: ${profile.elo} (${delta<0?"":"+"}${delta})`,score===1);
 }
 function hideWin(){clearTimeout(winTimer);$("win").classList.remove("show");$("confetti").innerHTML="";}
 function isMate(){return inCheck(state)&&!legalMoves(state).length;}
@@ -390,7 +401,7 @@ function training(){
 function openTab(name){
  if(name===tab)return;
  if(name==="learn"&&mode==="online"){netStatus("Обучение недоступно во время игры по ссылке. Выберите другого соперника.",$("link").value);return;}
- stopBot();stopCoach();hideWin();hidePromotion();clearTimeout(lessonTimer);tab=name;
+ stopBot();stopCoach();cancelSearch();hideWin();hidePromotion();clearTimeout(lessonTimer);tab=name;
  $("tabPlay").className=name==="play"?"on":"";$("tabLearn").className=name==="learn"?"on":"";
  $("school").hidden=name!=="learn";$("setup").hidden=name==="learn";
  if(name==="learn"){saved={state,history,lastMove,mode,human,flipped};openLesson(lesson??0);return;}
@@ -508,15 +519,96 @@ function compute(args,task,done){
  return ()=>{off=true;clearTimeout(timer);if(worker)worker.terminate();};
 }
 let mode="friend",human="w",botStop=null,botTimer=0,botRun=0;
-const botTurn=()=>mode==="bot"&&state.turn!==human;
+const botTurn=()=>(mode==="bot"||mode==="rated")&&state.turn!==human;
 function stopBot(){botRun++;clearTimeout(botTimer);if(botStop)botStop();botStop=null;}
 function askBot(){
  stopBot();
- if(!botTurn()||insufficient(state)||!legalMoves(state).length)return;
- const run=botRun,cfg=LEVELS[$(learning()?"trainLevel":"level").value-1],started=Date.now();
+ if(!botTurn()||ratedIdle()||insufficient(state)||!legalMoves(state).length)return;
+ const run=botRun,cfg=LEVELS[(mode==="rated"?rated.level:$(learning()?"trainLevel":"level").value)-1],started=Date.now();
  botStop=compute([state,cfg,history.map(h=>positionKey(h.state))],think,m=>{
   if(run===botRun&&m)botTimer=setTimeout(()=>{if(run===botRun){stopBot();doMove(m);}},Math.max(0,600-(Date.now()-started)));
  });
+}
+// --- Рейтинг: соперник-бот подбирается по эло ---
+// уровень бота, верхняя граница эло, сила бота для расчёта очков
+const BANDS=[[2,150,75],[3,300,225],[4,450,375],[5,600,525],[6,750,675],[7,900,825],[8,1150,1025],[9,1450,1300],[10,Infinity,1600]];
+const levelFor=elo=>BANDS.find(b=>elo<=b[1])[0];
+function bandText(level){const i=BANDS.findIndex(b=>b[0]===level),low=i?BANDS[i-1][1]+1:0;return i===BANDS.length-1?`${low}+`:`${low}–${BANDS[i][1]}`;}
+const profile=(()=>{
+ let p={};try{p=JSON.parse(localStorage.getItem("kron-rating"))||{};}catch(e){}
+ const n=v=>Math.max(0,Math.round(+v)||0),g=p.game;
+ return {elo:n(p.elo),win:n(p.win),loss:n(p.loss),draw:n(p.draw),game:g&&g.level>=2&&g.level<=10&&(g.color==="w"||g.color==="b")&&Array.isArray(g.moves)?g:null};
+})();
+function saveProfile(){try{localStorage.setItem("kron-rating",JSON.stringify(profile));}catch(e){}}
+let rated=null,searchTimer=0,resignAt=0;
+const ratedIdle=()=>mode==="rated"&&(!rated||rated.over);
+function cancelSearch(){clearTimeout(searchTimer);searchTimer=0;}
+function findOpponent(){
+ if(mode!=="rated"||searchTimer||(rated&&!rated.over))return;
+ rated=null;human="w";flipped=false;
+ searchTimer=setTimeout(()=>{
+  searchTimer=0;if(mode!=="rated")return;
+  const level=levelFor(profile.elo),color=Math.random()<.5?"w":"b";
+  rated={level,color,over:false};profile.game={level,color,moves:[]};saveProfile();
+  human=color;flipped=color==="b";restart();
+ },1200);
+ restart();
+}
+// незаконченная партия продолжается с того же места: бросить её без результата нельзя
+function enterRated(){
+ const g=profile.game;
+ rated=g?{level:g.level,color:g.color,over:false}:null;
+ human=g?g.color:"w";flipped=human==="b";
+ restart();
+ if(!g)return;
+ for(const x of g.moves){
+  const f=legalMoves(state).find(y=>y.from===x.from&&y.to===x.to);if(!f)break;
+  const m=f.promo?{...f,promotion:["q","r","b","n"].includes(x.promotion)?x.promotion:"q"}:f,after=apply(state,m,m.promotion||"q");
+  history.push({state,san:notation(m,state,after),prevMove:lastMove,move:m});state=after;lastMove=m;
+ }
+ render();askBot();
+}
+function ratedResult(){
+ if(!legalMoves(state).length)return inCheck(state)?[state.turn===human?0:1,"Шах и мат!"]:[.5,"Пат."];
+ if(insufficient(state))return [.5,"Недостаточно фигур для мата."];
+ if(repetitions()>=3)return [.5,"Позиция повторилась трижды."];
+ if(state.half>=100)return [.5,"Правило 50 ходов."];
+ return null;
+}
+function ratedMove(){
+ if(!rated||rated.over||!profile.game)return;
+ profile.game.moves=history.map(h=>packMove(h.move));
+ const end=ratedResult();
+ if(end)finishRated(...end);else saveProfile();
+}
+function finishRated(score,why){
+ if(!rated||rated.over)return;
+ stopBot();hidePromotion();selected=null;legalTargets=[];
+ const foe=BANDS.find(b=>b[0]===rated.level)[2],old=profile.elo;
+ // формула Эло, K = 40
+ profile.elo=Math.max(0,Math.round(old+40*(score-1/(1+10**((foe-old)/400)))));
+ profile[score===1?"win":score===0?"loss":"draw"]++;profile.game=null;saveProfile();
+ Object.assign(rated,{over:true,score,why,delta:profile.elo-old});
+ ratedUI();winTimer=setTimeout(showResult,800);
+}
+function ratedButton(){
+ if(!rated||rated.over)return findOpponent();
+ if(Date.now()-resignAt>4000){resignAt=Date.now();$("restart").textContent="Точно сдаться?";return;}
+ resignAt=0;finishRated(0,"Вы сдались.");render();
+}
+function ratedUI(){
+ const on=mode==="rated";
+ $("rank").hidden=!on;
+ $("goRated").textContent=profile.game?"🏆 Продолжить партию":"🏆 Найти соперника";
+ $("restart").textContent=!on?"Новая игра":searchTimer?"Ищем…":rated&&!rated.over?"🏳️ Сдаться":"🔎 Найти соперника";
+ if(!on)return;
+ $("restart").disabled=!!searchTimer;
+ const bot=l=>`бот ${l} уровня «${LEVELS[l-1].name}»`,next=levelFor(profile.elo);
+ $("rankElo").textContent=`Эло: ${profile.elo}`;
+ $("rankFoe").textContent=searchTimer?"Подбираем бота по вашему эло…":rated&&!rated.over?`Соперник: ${bot(rated.level)}. Вы играете ${rated.color==="w"?"белыми":"чёрными"}.`:`Следующий соперник: ${bot(next)} (эло ${bandText(next)}).`;
+ $("rankStat").textContent=`Победы: ${profile.win} · Поражения: ${profile.loss} · Ничьи: ${profile.draw}`;
+ if(rated&&rated.over){$("status").textContent=rated.why;$("hint").textContent="Партия окончена";}
+ else if(!rated){$("status").textContent=searchTimer?"Поиск соперника…":"Нажмите «Найти соперника».";$("hint").textContent="Бот подберётся по вашему эло";}
 }
 const calm=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 const squareEl=i=>$("board").children[flipped?63-i:i];
@@ -552,13 +644,13 @@ function render(){
  }
  $("turn").textContent=state.turn==="w"?"♔\uFE0E Ход белых":"♚\uFE0E Ход чёрных";$("count").textContent="Ходов: "+history.length;$("status").textContent=statusText();
  $("restart").disabled=$("again").disabled=mode==="online"&&guest;
- $("undo").disabled=mode==="lesson"?true:mode==="online"?!pending:!pending&&history.length<(mode==="bot"&&human==="b"?2:1);$("moves").textContent=history.length?history.map((h,i)=>`${i%2===0?Math.floor(i/2)+1+". ":""}${h.san}`).join("  "):"История ходов появится здесь.";
+ $("undo").disabled=mode==="lesson"?true:mode==="online"||mode==="rated"?!pending:!pending&&history.length<(mode==="bot"&&human==="b"?2:1);$("moves").textContent=history.length?history.map((h,i)=>`${i%2===0?Math.floor(i/2)+1+". ":""}${h.san}`).join("  "):"История ходов появится здесь.";
  $("hint").textContent=botTurn()&&legalMoves(state).length&&!insufficient(state)?"Бот думает…":mode==="online"&&!online?"Ждём соединения":waiting()?"Ход друга":inCheck(state)?"Король под шахом": "Выбери фигуру, затем клетку назначения";
- coach();
+ coach();ratedUI();
 }
 const rookOf=m=>m.to>m.from?m.from+3:m.from-4;
 function clickSquare(i){
- if(pending||botTurn()||waiting()||insufficient(state)||(mode==="lesson"&&(lessonDone||state.turn!=="w")))return;
+ if(pending||botTurn()||waiting()||ratedIdle()||insufficient(state)||(mode==="lesson"&&(lessonDone||state.turn!=="w")))return;
  const moves=legalMoves(state);
  if(selected!==null){let options=moves.filter(m=>m.from===selected&&(m.to===i||(m.castle&&rookOf(m)===i)));if(options.length){let m=options[0];if(m.promo){showPromotion(m);return;}doMove(m);return;}}
  if(side(state.b[i])===state.turn){selected=i;legalTargets=moves.filter(m=>m.from===i).flatMap(m=>m.castle?[m.to,rookOf(m)]:[m.to]);}else{selected=null;legalTargets=[];}render();
@@ -577,7 +669,8 @@ function doMove(m,remote){let before=clone(state),after=apply(state,m,m.promotio
  // пауза, чтобы был виден последний ход
  if(mode==="lesson"){checkLesson(m);return;}
  if(learning()&&before.turn===human)startReview(before,m);
- if(isMate())winTimer=setTimeout(showWin,800);
+ if(mode==="rated"){ratedMove();if(!rated||rated.over)return;}
+ else if(isMate())winTimer=setTimeout(showWin,800);
  if(mode==="online"&&!remote)send({t:"move",n:history.length-1,...packMove(m)});
  askBot();}
 function undo(){
@@ -591,21 +684,22 @@ function undo(){
 function restart(){stopBot();stopCoach();lessonDone=false;state=initial();history=[];selected=null;legalTargets=[];lastMove=null;hidePromotion();hideWin();render();
  [...$("board").children].forEach((el,k)=>animate(el.firstElementChild&&el.firstElementChild.className!=="coord rank"?el.firstElementChild:null,[{transform:"translateY(-30px) scale(.4)",opacity:0},{transform:"none",opacity:1}],250+(k%8)*40));
  askBot();}
-function newGame(){if(mode==="lesson"){openLesson(lesson);return;}if(mode==="online"&&guest)return;restart();if(mode==="online")sendSync();}
+function newGame(){if(mode==="rated")return ratedButton();if(mode==="lesson"){openLesson(lesson);return;}if(mode==="online"&&guest)return;restart();if(mode==="online")sendSync();}
 let armed="";
 function setup(){
  const oldMode=mode,oldHuman=human,nm=$("mode").value,nh=$("color").value;
  const choice=nm+nh;
- if(history.length&&armed!==choice){armed=choice;$("mode").value=oldMode;$("color").value=oldHuman;$("status").textContent="Партия идёт. Выберите этот вариант ещё раз, чтобы начать новую.";return;}
+ if(history.length&&oldMode!=="rated"&&armed!==choice){armed=choice;$("mode").value=oldMode;$("color").value=oldHuman;$("status").textContent="Партия идёт. Выберите этот вариант ещё раз, чтобы начать новую.";return;}
  armed="";
- mode=nm;human=nh;
- applyMode();restart();
+ mode=nm;human=nh;cancelSearch();
+ if(mode!=="online"){guest=false;$("mode").disabled=$("color").disabled=false;}
+ applyMode();if(mode==="rated")enterRated();else restart();
  if(mode==="online"){if(oldMode==="online"&&conn)sendSync();else startNet("");}else stopNet();
 }
 function applyMode(){
  flipped=mode!=="friend"&&human==="b";
- $("levelBox").hidden=mode!=="bot";if(mode==="lesson")return;$("colorBox").hidden=mode==="friend";$("net").hidden=mode!=="online";
- $("tag").textContent={friend:"FRIEND MODE",bot:"BOT MODE",online:"ONLINE"}[mode];
+ $("levelBox").hidden=mode!=="bot";if(mode==="lesson")return;$("colorBox").hidden=mode==="friend"||mode==="rated";$("net").hidden=mode!=="online";
+ $("tag").textContent={friend:"FRIEND MODE",bot:"BOT MODE",online:"ONLINE",rated:"РЕЙТИНГ"}[mode];
 }
 $("mode").onchange=$("color").onchange=setup;$("level").onchange=()=>{if(botTurn())askBot();};
 $("tipBtn").onclick=askTip;$("tabPlay").onclick=()=>openTab("play");$("tabLearn").onclick=()=>openTab("learn");$("train").onclick=training;
@@ -615,6 +709,11 @@ $("share").onclick=()=>{const url=$("link").value;if(navigator.share)navigator.s
 $("undo").onclick=undo;$("again").onclick=newGame;$("close").onclick=hideWin;$("restart").onclick=newGame;$("flip").onclick=()=>{flipped=!flipped;render();animate($("board"),[{transform:"rotate(180deg) scale(.85)"},{transform:"rotate(0) scale(1)"}],450);};restart();
 const toGame=name=>{openTab(name);$("game").scrollIntoView();};
 $("goPlay").onclick=()=>toGame("play");
+$("goRated").onclick=()=>{
+ openTab("play");if(mode!=="rated"){$("mode").value="rated";setup();}
+ if(mode!=="rated")return $("status").scrollIntoView({block:"center"});
+ findOpponent();$("rank").scrollIntoView();
+};
 $("goOnline").onclick=()=>{
  openTab("play");if(mode!=="online"){$("mode").value="online";setup();}
  $(mode==="online"?"net":"status").scrollIntoView({block:"center"});
