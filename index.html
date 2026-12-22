@@ -209,7 +209,7 @@ function showWin(){
 function showResult(){
  if(mode!=="rated"||!rated||!rated.over)return;
  const {score,delta,why}=rated;
- popup(score===1?"👑":score===0?"🤖":"🤝",score===1?"Вы победили!":score===0?"Поражение":"Ничья",`${why} Эло: ${profile.elo} (${delta<0?"":"+"}${delta})`,score===1);
+ popup(score===1?"👑":score===0?"🏳️":"🤝",score===1?"Вы победили!":score===0?"Поражение":"Ничья",`${why} Эло: ${profile.elo} (${delta<0?"":"+"}${delta})`,score===1);
 }
 function hideWin(){clearTimeout(winTimer);$("win").classList.remove("show");$("confetti").innerHTML="";}
 function isMate(){return inCheck(state)&&!legalMoves(state).length;}
@@ -603,12 +603,12 @@ function ratedUI(){
  $("restart").textContent=!on?"Новая игра":searchTimer?"Ищем…":rated&&!rated.over?"🏳️ Сдаться":"🔎 Найти соперника";
  if(!on)return;
  $("restart").disabled=!!searchTimer;
- const bot=l=>`бот ${l} уровня «${LEVELS[l-1].name}»`,next=levelFor(profile.elo);
+ const foe=l=>`«${LEVELS[l-1].name}», уровень ${l}`,next=levelFor(profile.elo);
  $("rankElo").textContent=`Эло: ${profile.elo}`;
- $("rankFoe").textContent=searchTimer?"Подбираем бота по вашему эло…":rated&&!rated.over?`Соперник: ${bot(rated.level)}. Вы играете ${rated.color==="w"?"белыми":"чёрными"}.`:`Следующий соперник: ${bot(next)} (эло ${bandText(next)}).`;
+ $("rankFoe").textContent=searchTimer?"Ищем соперника по вашему эло…":rated&&!rated.over?`Соперник: ${foe(rated.level)}. Вы играете ${rated.color==="w"?"белыми":"чёрными"}.`:`Следующий соперник: ${foe(next)} (эло ${bandText(next)}).`;
  $("rankStat").textContent=`Победы: ${profile.win} · Поражения: ${profile.loss} · Ничьи: ${profile.draw}`;
  if(rated&&rated.over){$("status").textContent=rated.why;$("hint").textContent="Партия окончена";}
- else if(!rated){$("status").textContent=searchTimer?"Поиск соперника…":"Нажмите «Найти соперника».";$("hint").textContent="Бот подберётся по вашему эло";}
+ else if(!rated){$("status").textContent=searchTimer?"Поиск соперника…":"Нажмите «Найти соперника».";$("hint").textContent="Соперник подберётся по вашему эло";}
 }
 const calm=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 const squareEl=i=>$("board").children[flipped?63-i:i];
@@ -645,7 +645,7 @@ function render(){
  $("turn").textContent=state.turn==="w"?"♔\uFE0E Ход белых":"♚\uFE0E Ход чёрных";$("count").textContent="Ходов: "+history.length;$("status").textContent=statusText();
  $("restart").disabled=$("again").disabled=mode==="online"&&guest;
  $("undo").disabled=mode==="lesson"?true:mode==="online"||mode==="rated"?!pending:!pending&&history.length<(mode==="bot"&&human==="b"?2:1);$("moves").textContent=history.length?history.map((h,i)=>`${i%2===0?Math.floor(i/2)+1+". ":""}${h.san}`).join("  "):"История ходов появится здесь.";
- $("hint").textContent=botTurn()&&legalMoves(state).length&&!insufficient(state)?"Бот думает…":mode==="online"&&!online?"Ждём соединения":waiting()?"Ход друга":inCheck(state)?"Король под шахом": "Выбери фигуру, затем клетку назначения";
+ $("hint").textContent=botTurn()&&legalMoves(state).length&&!insufficient(state)?(mode==="rated"?"Соперник думает…":"Бот думает…"):mode==="online"&&!online?"Ждём соединения":waiting()?"Ход друга":inCheck(state)?"Король под шахом": "Выбери фигуру, затем клетку назначения";
  coach();ratedUI();
 }
 const rookOf=m=>m.to>m.from?m.from+3:m.from-4;
