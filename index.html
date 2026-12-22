@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="KroN CHESS: шахматы с другом, с ботом 10 уровней и с уроками для начинающих.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&display=swap">
+<title>KroN CHESS — шахматы с другом и ботом</title>
+<style>
+:root{color-scheme:dark;--bg:#10131c;--panel:#1a2030;--muted:#9ba6bd;--gold:#e4b85c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#26334a,#10131c 55%);font-family:system-ui,Arial,sans-serif;color:#f5f7fb;min-height:100vh;padding:22px}
+main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.brand{font-weight:900;letter-spacing:2px;font-size:clamp(22px,5vw,34px)}.tag{color:#111;background:var(--gold);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:800}
+.panel{background:var(--panel);border:1px solid #30394d;border-radius:18px;padding:16px;box-shadow:0 16px 45px #0005}
+.status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.turn{font-weight:750}.sub{color:var(--muted);font-size:13px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,620px);margin:auto;border:5px solid #303849;border-radius:8px;overflow:hidden;box-shadow:0 8px 25px #0006;touch-action:manipulation}
+.sq{aspect-ratio:1;min-width:0;border:0;padding:0;display:grid;place-items:center;position:relative;cursor:pointer;font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:clamp(25px,7.6vw,57px);line-height:1}
+.light{background:#eee2c9}.dark{background:#82956d}.whitepiece{color:#fffdf5;text-shadow:0 2px 2px #171717,1px 0 #333,-1px 0 #333,0 -1px #333}.blackpiece{color:#171a20;text-shadow:0 1px 1px #fff8}
+.sq.selected{background:#e8c34e!important}.sq.last{box-shadow:inset 0 0 0 4px #f4d45c99}.sq.legal:after{content:"";width:22%;height:22%;border-radius:50%;background:#173b2c88;position:absolute}.sq.capture:after{content:"";position:absolute;inset:3px;border:5px solid #173b2c88;border-radius:50%}
+.coord{position:absolute;font:700 10px system-ui;opacity:.7}.rank{top:3px;left:4px}.file{bottom:2px;right:4px}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.controls button,.promo button{border:1px solid #3b465c;background:#293348;color:white;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer}.controls button.primary{background:var(--gold);color:#171717;border-color:var(--gold)}button:disabled{opacity:.35;cursor:not-allowed}
+.info{margin-top:13px;padding:12px;background:#111725;border-radius:12px;color:#dce4f2;min-height:44px}.moves{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.7;max-height:120px;overflow:auto;word-break:break-word}.promo{display:none;margin-top:12px;gap:8px;align-items:center;flex-wrap:wrap}.promo.show{display:flex}.promo button{font-size:25px;padding:5px 12px}.footer{text-align:center;color:#768198;font-size:12px;margin:14px}
+@media(min-width:650px){body{padding:32px}.panel{padding:22px}}
+.sq.mated{background:#d9534f!important;animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{filter:brightness(1.35)}}
+.win{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:22px;background:#070a12b3;overflow:hidden}.win.show{display:grid}
+.card{position:relative;z-index:1;width:min(100%,340px);text-align:center;background:var(--panel);border:2px solid var(--gold);border-radius:22px;padding:24px;box-shadow:0 0 60px #e4b85c66;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.crown{font-size:76px;line-height:1.1;animation:bounce 1s ease-in-out infinite alternate}.card h2{margin:8px 0;color:var(--gold);font-size:30px}.card p{margin:0 0 18px;color:var(--muted)}
+.card button{border:1px solid #3b465c;background:#293348;color:white;border-radius:10px;padding:10px 15px;margin:4px;font-weight:700;cursor:pointer}.card button.primary{background:var(--gold);color:#171717;border-color:var(--gold)}
+.confetti{position:absolute;top:-20px;width:9px;height:15px;animation:fall linear infinite}
+#confetti{position:absolute;inset:0;pointer-events:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes bounce{to{transform:translateY(-10px) rotate(6deg)}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.sq.mated,.card,.crown{animation:none}.confetti{display:none}}
+.sq>span{pointer-events:none}.sq>span:not(.coord){position:relative;z-index:2;display:block}
+.sq.selected>span:not(.coord){animation:lift .6s ease-in-out infinite alternate}
+.sq.legal:after,.sq.capture:after{animation:appear .25s ease-out}
+.sq>span.ghost{position:absolute;z-index:1;pointer-events:none}
+.controls button,.promo button{transition:transform .12s,filter .12s}.controls button:active:not(:disabled),.promo button:active{transform:scale(.93);filter:brightness(1.25)}
+.promo.show{animation:rise .3s ease-out}
+@keyframes lift{from{transform:translateY(-3%)}to{transform:translateY(-10%) scale(1.1)}}@keyframes appear{from{transform:scale(0);opacity:0}}@keyframes rise{from{transform:translateY(10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sq>span,.sq:after,.promo.show{animation:none!important}}
+.setup{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.setup label{flex:1 1 130px;font-size:12px;color:var(--muted)}.setup select{display:block;width:100%;margin-top:4px;padding:9px;border-radius:10px;border:1px solid #3b465c;background:#293348;color:white;font:700 14px system-ui}.setup [hidden]{display:none}
+.sq.threat{outline:3px dashed #e0433f;outline-offset:-5px}.sq.tip{box-shadow:inset 0 0 0 5px #2f80ed;animation:appear-tip .5s ease-in-out infinite alternate}@keyframes appear-tip{to{filter:brightness(1.25)}}
+.box{margin-top:13px;padding:12px;border-radius:12px;border:1px solid #3b465c;font-size:14px;line-height:1.5}.box[hidden]{display:none}.box input{width:100%;margin:8px 0;padding:9px;border-radius:8px;border:1px solid #3b465c;background:#111725;color:white}
+.box button{border:1px solid #3b465c;background:#293348;color:white;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.box button[hidden],.box input[hidden]{display:none}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:11px;border-radius:12px;border:1px solid #3b465c;background:#1a2030;color:var(--muted);font:800 15px system-ui;cursor:pointer}.tabs button.on{background:var(--gold);border-color:var(--gold);color:#171717}
+.setup[hidden]{display:none}.lessons{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.lessons button{min-width:40px;padding:8px 11px}.lessons button.on{background:var(--gold);color:#171717}.lessons button.done{border-color:#4dd4ac}
+.brand,.hero h1,.about h2{font-family:Unbounded,system-ui,sans-serif}html{scroll-behavior:smooth}
+.hero{padding:26px 0 30px}.hero h1{font-size:clamp(26px,7vw,46px);line-height:1.2;margin:0 0 14px;text-wrap:balance}.hero h1 span{color:var(--gold)}.hero p{color:#c3cce0;font-size:16px;line-height:1.6;max-width:56ch;margin:0 0 20px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}.cta button{padding:13px 22px;border-radius:12px;border:1px solid #3b465c;background:#293348;color:#fff;font:800 15px system-ui;cursor:pointer}.cta button.primary{background:var(--gold);border-color:var(--gold);color:#171717}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);height:10px;border-radius:5px;overflow:hidden;margin-top:26px}.strip i{background:#82956d}.strip i:nth-child(odd){background:#eee2c9}
+.about{margin-top:40px}.about h2{font-size:20px;margin:30px 0 12px}.about p,.about li{color:#c3cce0;line-height:1.65;font-size:15px}.about ul,.about ol{padding-left:20px;margin:0}
+.ladder{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;grid-auto-flow:column;grid-template-rows:repeat(5,auto)}.ladder div{background:var(--panel);border-radius:9px;padding:8px 12px;font-size:14px}.ladder b{color:var(--gold);display:inline-block;min-width:26px}
+#game{scroll-margin-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand">♟&#xFE0E; KroN CHESS</div><div class="tag" id="tag">FRIEND MODE</div></div>
+ <header class="hero">
+  <h1>Сыграйте с другом, ботом <span>или научитесь с нуля</span></h1>
+  <p>Шахматы прямо в браузере. Без регистрации и установки.</p>
+  <div class="cta"><button class="primary" id="goPlay">Играть</button><button id="goLearn">Учиться</button></div>
+  <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ </header>
+ <div id="game">
+ <nav class="tabs"><button id="tabPlay" class="on">♟&#xFE0E; Игра</button><button id="tabLearn">🎓 Обучение</button></nav>
+ <section class="panel">
+  <div class="box" id="school" hidden style="margin:0 0 14px">
+   <b>Уроки</b><div class="lessons" id="lessons"></div>
+   <div id="lessonText" style="margin:10px 0"></div>
+   <button id="train">🤖 Партия с тренером</button>
+   <div class="setup" id="trainBox" style="margin:10px 0 0"><label>Сила соперника<select id="trainLevel"></select></label></div>
+  </div>
+  <div class="setup" id="setup">
+   <label>Соперник<select id="mode"><option value="friend">Друг</option><option value="bot">Бот</option><option value="online">Друг по ссылке</option></select></label>
+   <label id="levelBox" hidden>Уровень<select id="level"></select></label>
+   <label id="colorBox" hidden>Вы играете<select id="color"><option value="w">Белыми</option><option value="b">Чёрными</option></select></label>
+  </div>
+  <div class="status"><div><div class="turn" id="turn">Ход белых</div><div class="sub" id="hint">Выбери фигуру, затем клетку назначения</div></div><div class="sub" id="count">Ходов: 0</div></div>
+  <div class="board" id="board" aria-label="Шахматная доска"></div>
+  <div class="promo" id="promo"></div>
+  <div class="box" id="net" hidden><div id="netText"></div><input id="link" readonly hidden aria-label="Ссылка-приглашение"><button id="share" hidden>Отправить ссылку</button></div>
+  <div class="box" id="coach" hidden><div id="coachText"></div><button id="tipBtn">💡 Подсказать ход</button></div>
+  <div class="controls">
+   <button id="undo">↶ Назад</button><button class="primary" id="restart">Новая игра</button><button id="flip">⇅ Перевернуть</button>
+  </div>
+  <div class="info" id="status">Белые начинают. Удачной игры!</div>
+  <div class="moves" id="moves">История ходов появится здесь.</div>
+ </section>
+ </div>
+ <div class="about">
+  <h2>Как играть</h2>
+  <ul><li><b>С другом за одним телефоном:</b> ходите по очереди.</li><li class="net-only"><b>С другом по ссылке:</b> выберите этого соперника и отправьте приглашение.</li><li><b>С ботом:</b> выберите уровень и цвет.</li></ul>
+  <h2>10 уровней бота</h2>
+  <div class="ladder"><div><b>1</b>Новичок</div><div><b>2</b>Ученик</div><div><b>3</b>Лёгкий</div><div><b>4</b>Любитель</div><div><b>5</b>Средний</div><div><b>6</b>Уверенный</div><div><b>7</b>Сильный</div><div><b>8</b>Эксперт</div><div><b>9</b>Мастер</div><div><b>10</b>Максимум</div></div>
+  <h2>Обучение</h2>
+  <p>Десять коротких уроков: ходы фигур, рокировка, шах, мат и вилка. Потом партия с тренером, который разбирает ваши ходы.</p>
+  <h2>Как сделать рокировку</h2>
+  <p>Нажмите на короля, затем на ладью. Король и ладья ещё не должны были ходить, между ними пусто, а король не под шахом и не проходит через битое поле.</p>
+ </div>
+ <div class="footer">KroN CHESS · Игра с другом или с ботом</div>
+</main>
+<div class="win" id="win" role="dialog" aria-labelledby="winTitle">
+ <div id="confetti" aria-hidden="true"></div>
+ <div class="card"><div class="crown" id="crown">👑</div><h2 id="winTitle"></h2><p>Шах и мат!</p><button class="primary" id="again">Новая игра</button><button id="close">Посмотреть доску</button></div>
+</div>
+<script>
+"use strict";
+// \uFE0E заставляет телефон рисовать символ как текст, а не как эмодзи
+const GLYPH=Object.fromEntries(Object.entries({K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}).map(([k,v])=>[k,v+"\uFE0E"]));
+const START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+let state,history=[],selected=null,legalTargets=[],lastMove=null,flipped=false,pending=null;
+const $=id=>document.getElementById(id);
+function initial(){return {b:START.split("/").flatMap(row=>[...row].flatMap(x=>/\d/.test(x)?Array(+x).fill("."):[x])),turn:"w",castle:"KQkq",ep:-1,half:0,full:1};}
+function clone(s){return {...s,b:s.b.slice()};}
+function side(p){return p==="."?null:(p===p.toUpperCase()?"w":"b");}
+function sq(r,c){return r*8+c;} function inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function findKing(s,color){return s.b.indexOf(color==="w"?"K":"k");}
+function attacked(s,target,by){
+ const tr=target>>3,tc=target&7;
+ // pawn attacks
+ const pr=tr+(by==="w"?1:-1);
+ for(const dc of [-1,1])if(inside(pr,tc+dc)&&s.b[sq(pr,tc+dc)]===(by==="w"?"P":"p"))return true;
+ for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){let r=tr+dr,c=tc+dc;if(inside(r,c)&&s.b[sq(r,c)]===(by==="w"?"N":"n"))return true;}
+ for(const [dr,dc,types] of [[-1,0,"rq"],[1,0,"rq"],[0,-1,"rq"],[0,1,"rq"],[-1,-1,"bq"],[-1,1,"bq"],[1,-1,"bq"],[1,1,"bq"]]){
+  let r=tr+dr,c=tc+dc,dist=1;while(inside(r,c)){let p=s.b[sq(r,c)];if(p!=="."){if(side(p)===by&&(types.includes(p.toLowerCase())||(dist===1&&p.toLowerCase()==="k")))return true;break;}r+=dr;c+=dc;dist++;}
+ }
+ return false;
+}
+function inCheck(s,color=s.turn){return attacked(s,findKing(s,color),color==="w"?"b":"w");}
+function pseudo(s){
+ const out=[],color=s.turn,forward=color==="w"?-1:1;
+ for(let from=0;from<64;from++){
+  const p=s.b[from];if(side(p)!==color)continue;
+  const r=from>>3,c=from&7,t=p.toLowerCase();
+  const add=(to,extra={})=>{if(side(s.b[to])===color||s.b[to].toLowerCase()==="k")return;out.push({from,to,...extra});};
+  if(t==="p"){
+   let nr=r+forward;if(inside(nr,c)&&s.b[sq(nr,c)]==="."){add(sq(nr,c));let start=color==="w"?6:1,nr2=r+2*forward;if(r===start&&s.b[sq(nr2,c)]===".")add(sq(nr2,c));}
+   for(const dc of [-1,1]){let nc=c+dc;if(!inside(nr,nc))continue;let to=sq(nr,nc);if(side(s.b[to])=== (color==="w"?"b":"w"))add(to);else if(to===s.ep)add(to,{ep:true});}
+  }else{
+   const dirs=t==="n"?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]:t==="k"?[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]:t==="b"?[[-1,-1],[-1,1],[1,-1],[1,1]]:t==="r"?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+   for(const [dr,dc] of dirs){let nr=r+dr,nc=c+dc;while(inside(nr,nc)){let to=sq(nr,nc);if(side(s.b[to])===color)break;add(to);if(s.b[to]!== "."||t==="n"||t==="k")break;nr+=dr;nc+=dc;}}
+  }
+ }
+ // castling
+ const home=color==="w"?60:4,king=color==="w"?"K":"k",rook=color==="w"?"R":"r";
+ if(s.b[home]===king&&!inCheck(s,color)){
+  const enemy=color==="w"?"b":"w";
+  if(s.castle.includes(color==="w"?"K":"k")&&s.b[home+1]==="."&&s.b[home+2]==="."&&s.b[home+3]===rook&&!attacked(s,home+1,enemy)&&!attacked(s,home+2,enemy))out.push({from:home,to:home+2,castle:true});
+  if(s.castle.includes(color==="w"?"Q":"q")&&s.b[home-1]==="."&&s.b[home-2]==="."&&s.b[home-3]==="."&&s.b[home-4]===rook&&!attacked(s,home-1,enemy)&&!attacked(s,home-2,enemy))out.push({from:home,to:home-2,castle:true});
+ }
+ return out;
+}
+function apply(s,m,promotion="q"){
+ let n=clone(s),p=n.b[m.from],capt=n.b[m.to];n.b[m.from]=".";n.b[m.to]=m.promo?(s.turn==="w"?promotion.toUpperCase():promotion):p;
+ if(m.ep)n.b[m.to+(s.turn==="w"?8:-8)]=".";
+ if(m.castle){let rookFrom=m.to>m.from?m.from+3:m.from-4,rookTo=m.to>m.from?m.from+1:m.from-1;n.b[rookTo]=n.b[rookFrom];n.b[rookFrom]=".";}
+ if(p==="K")n.castle=n.castle.replace(/[KQ]/g,"");if(p==="k")n.castle=n.castle.replace(/[kq]/g,"");
+ const rookRights={63:"K",56:"Q",7:"k",0:"q"};if(p.toLowerCase()==="r")n.castle=n.castle.replace(rookRights[m.from]||"","");if(capt.toLowerCase()==="r")n.castle=n.castle.replace(rookRights[m.to]||"","");
+ n.ep=p.toLowerCase()==="p"&&Math.abs(m.to-m.from)===16?(m.to+m.from)/2:-1;
+ n.half=p.toLowerCase()==="p"||capt!=="."||m.ep?0:s.half+1;if(s.turn==="b")n.full++;
+ n.turn=s.turn==="w"?"b":"w";return n;
+}
+function legalMoves(s){return pseudo(s).filter(m=>!inCheck(apply(s,m),s.turn)).map(m=>({...m,promo:s.b[m.from].toLowerCase()==="p"&&(m.to<8||m.to>=56)}));}
+// Ключ позиции для троекратного повторения (взятие на проходе учитывается, только если оно возможно)
+function positionKey(s){const ep=s.ep>=0&&legalMoves(s).some(m=>m.ep)?s.ep:-1;return s.b.join("")+s.turn+s.castle+ep;}
+function repetitions(){const key=positionKey(state);return 1+history.filter(h=>positionKey(h.state)===key).length;}
+// Мат поставить нечем: голые короли, один конь или слон, либо только одноцветные слоны
+function insufficient(s){
+ const rest=s.b.map((p,i)=>({t:p.toLowerCase(),color:((i>>3)+(i&7))%2})).filter(x=>x.t!=="."&&x.t!=="k");
+ if(!rest.length)return true;
+ if(rest.length===1&&rest[0].t==="n")return true;
+ return rest.every(x=>x.t==="b"&&x.color===rest[0].color);
+}
+function statusText(){let moves=legalMoves(state);if(!moves.length)return inCheck(state)?`Мат! ${state.turn==="w"?"Чёрные":"Белые"} победили.`:"Пат — ничья.";if(insufficient(state))return "Ничья: недостаточно фигур для мата.";if(repetitions()>=3)return "Позиция повторилась трижды: можно заявить ничью.";if(state.half>=100)return "Правило 50 ходов: можно заявить ничью.";if(inCheck(state))return "Шах!";return state.turn==="w"?"Ход белых":"Ход чёрных";}
+function algebra(i){return "abcdefgh"[i&7]+(8-(i>>3));}
+function notation(m,before,after){
+ let p=before.b[m.from],cap=before.b[m.to]!=="."||m.ep,s="";
+ if(m.castle)s=m.to>m.from?"O-O":"O-O-O";
+ else{
+  if(p.toLowerCase()==="p")s=cap?algebra(m.from)[0]:"";
+  else{
+   s=p.toUpperCase();
+   // уточнение, если на это поле может пойти ещё одна такая же фигура
+   const rivals=legalMoves(before).filter(x=>x.to===m.to&&x.from!==m.from&&before.b[x.from]===p);
+   if(rivals.length){
+    if(!rivals.some(x=>(x.from&7)===(m.from&7)))s+=algebra(m.from)[0];
+    else if(!rivals.some(x=>(x.from>>3)===(m.from>>3)))s+=algebra(m.from)[1];
+    else s+=algebra(m.from);
+   }
+  }
+  s+=(cap?"x":"")+algebra(m.to);if(m.promo)s+="="+(m.promotion||"q").toUpperCase();
+ }
+ if(inCheck(after)){s+=legalMoves(after).length?"+":"#";}return s;
+}
+function showWin(){
+ const box=$("confetti");box.innerHTML="";
+ for(let k=0;k<70;k++){const e=document.createElement("i");e.className="confetti";e.style.cssText=`left:${Math.random()*100}%;background:${["#e4b85c","#ff6b6b","#4dd4ac","#6ea8ff","#fff"][k%5]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*2}s`;box.appendChild(e);}
+ const lost=mode!=="friend"&&state.turn===human;if(lost)box.innerHTML="";
+ $("crown").textContent=lost?(mode==="bot"?"🤖":"🏳️"):"👑";
+ $("winTitle").textContent=mode!=="friend"?(lost?(mode==="bot"?"Бот победил":"Вы проиграли"):"Вы победили!"):state.turn==="w"?"Победили чёрные!":"Победили белые!";$("win").classList.add("show");
+}
+function hideWin(){clearTimeout(winTimer);$("win").classList.remove("show");$("confetti").innerHTML="";}
+function isMate(){return inCheck(state)&&!legalMoves(state).length;}
+// --- Игра по ссылке: прямое соединение телефонов через PeerJS ---
+let peer=null,conn=null,online=false,guest=false;
+const waiting=()=>mode==="online"&&(!online||state.turn!==human);
+const packMove=m=>({from:m.from,to:m.to,promotion:m.promotion||"q"});
+function netStatus(text,link){
+ $("netText").textContent=text;$("link").hidden=$("share").hidden=!link;if(link)$("link").value=link;
+}
+function send(data){if(conn&&conn.open)conn.send(data);}
+function sendSync(){send({t:"sync",color:human==="w"?"b":"w",moves:history.map(h=>packMove(h.move))});}
+function playRemote(d){
+ const m=legalMoves(state).find(x=>x.from===d.from&&x.to===d.to);
+ if(m)doMove(m.promo?{...m,promotion:["q","r","b","n"].includes(d.promotion)?d.promotion:"q"}:m,true);
+}
+function receive(d){
+ if(d.t==="sync"&&guest){human=d.color==="b"?"b":"w";flipped=human==="b";$("color").value=human;restart();for(const x of d.moves)playRemote(x);}
+ else if(d.t==="move"&&d.n===history.length&&state.turn!==human)playRemote(d);
+}
+function wire(c){
+ conn=c;
+ c.on("open",()=>{if(c!==conn)return;online=true;netStatus("Соединение установлено. Приятной игры!");if(!guest)sendSync();render();});
+ c.on("data",d=>{if(c===conn)receive(d);});
+ const lost=()=>{if(c!==conn)return;online=false;netStatus(guest?"Связь потеряна. Обновите страницу, чтобы переподключиться.":"Друг отключился. Ждём его по той же ссылке.",guest?"":$("link").value);render();};
+ c.on("close",lost);c.on("error",lost);
+}
+function loadPeer(done){
+ if(window.Peer)return done();
+ const el=document.createElement("script");el.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+ el.onload=done;el.onerror=()=>netStatus("Не удалось загрузить модуль связи. Проверьте интернет.");document.head.appendChild(el);
+}
+function stopNet(){const p=peer;peer=conn=null;online=false;if(p)p.destroy();}
+function startNet(room){
+ stopNet();guest=!!room;
+ if(!location.protocol.startsWith("http")){netStatus("Ссылка заработает, когда файл будет выложен в интернет (например, на GitHub Pages). Сейчас он открыт прямо с телефона.");return;}
+ netStatus("Подключаемся…");
+ loadPeer(()=>{
+  if(mode!=="online"||peer)return;
+  const me=peer=new Peer();
+  me.on("open",id=>{
+   if(me!==peer)return;
+   if(room)wire(me.connect(room,{reliable:true}));
+   else netStatus("Отправьте ссылку другу и не закрывайте эту страницу.",location.href.split("#")[0]+"#room="+id);
+  });
+  me.on("connection",c=>{if(me!==peer||room)return c.close();if(conn)conn.close();online=false;wire(c);});
+  me.on("error",e=>{if(me===peer)netStatus(e.type==="peer-unavailable"?"Игра не найдена. Попросите у друга новую ссылку.":"Не получилось соединиться. Попробуйте другую сеть.");});
+ });
+}
+
+// --- Обучение ---
+let tab="play",lesson=null,lessonDone=false,lessonTimer=0,saved=null,review="",reviewStop=null;
+const learning=()=>tab==="learn";
+const NAMES={p:"пешка",n:"конь",b:"слон",r:"ладья",q:"ферзь",k:"король"};
+const RULES={p:"Пешка ходит вперёд на 1 клетку (с начальной — на 2), а бьёт по диагонали.",n:"Конь ходит буквой «Г» и перепрыгивает через фигуры.",b:"Слон ходит по диагоналям на любое расстояние.",r:"Ладья ходит по прямым на любое расстояние.",q:"Ферзь ходит по прямым и диагоналям. Это самая сильная фигура.",k:"Король ходит на 1 клетку и не может вставать под удар. Ещё есть рокировка: нажмите на короля, потом на ладью."};
+const COST={p:1,n:3,b:3,r:5,q:9,k:100};
+let tip=null,tipText="",tipStop=null;
+// фигуры, которые соперник может выгодно взять
+function threatened(s,color){
+ const enemy=color==="w"?"b":"w",replies=legalMoves({...s,turn:enemy,ep:-1});
+ return s.b.map((p,i)=>i).filter(i=>{
+  const p=s.b[i];if(side(p)!==color||p.toLowerCase()==="k")return false;
+  const hits=replies.filter(m=>m.to===i);if(!hits.length)return false;
+  return !attacked(s,i,color)||hits.some(m=>COST[s.b[m.from].toLowerCase()]<COST[p.toLowerCase()]);
+ });
+}
+function explain(s,m){
+ const t=s.b[m.from].toLowerCase(),next=apply(s,m,m.promotion||"q"),why=[];
+ if(inCheck(next))why.push(legalMoves(next).length?"даёт шах":"ставит мат");
+ if(s.b[m.to]!==".")why.push("берёт фигуру: "+NAMES[s.b[m.to].toLowerCase()]);
+ if(m.castle)why.push("прячет короля рокировкой");
+ if(m.promo)why.push("превращает пешку");
+ if(threatened(s,s.turn).includes(m.from)&&!threatened(next,s.turn).includes(m.to))why.push("уводит фигуру из-под удара");
+ const forks=threatened(next,s.turn==="w"?"b":"w");if(forks.length>1)why.push("нападает сразу на несколько фигур");
+ if((t==="n"||t==="b")&&(s.turn==="w"?m.from>=56:m.from<8))why.push("выводит фигуру в игру");
+ if([27,28,35,36].includes(m.to))why.push("занимает центр");
+ return why.join(", ")||"улучшает позицию на несколько ходов вперёд";
+}
+const moveName=(s,m)=>`${NAMES[s.b[m.from].toLowerCase()]} ${algebra(m.from)} → ${algebra(m.to)}`;
+// тренер: сильный расчёт без случайностей
+const COACH={depth:6,noise:0,time:4000,q:true};
+function stopCoach(){if(reviewStop)reviewStop();if(tipStop)tipStop();reviewStop=tipStop=null;tip=null;tipText=review="";}
+function askTip(){
+ if(!learning()||lessonDone||botTurn()||!legalMoves(state).length||insufficient(state))return;
+ const at=state;if(tipStop)tipStop();tipText="Тренер думает…";render();
+ tipStop=compute([at,COACH,history.map(h=>positionKey(h.state))],think,m=>{
+  if(state!==at)return;
+  tip=m;tipText=`Совет: ${moveName(at,m)}. Этот ход ${explain(at,m)}.`;render();
+ });
+}
+// разбор сделанного хода
+function analyse(before,cfg,played){
+ const best=think(before,cfg,[]),same=best.from===played.from&&best.to===played.to&&(!played.promo||best.promotion===played.promotion);
+ if(same)return {best,loss:0};
+ const mine=think(before,{...cfg,depth:best.depth},[],played);
+ return {best,loss:best.score-mine.score};
+}
+function startReview(before,m){
+ if(reviewStop)reviewStop();review="Тренер разбирает ваш ход…";coach();
+ reviewStop=compute([before,COACH,packMove(m)],analyse,r=>{
+  const better=`${moveName(before,r.best)} (${explain(before,r.best)})`;
+  review=r.loss<=30?"✅ Отличный ход!":r.loss<=90?"👍 Хороший ход. Чуть сильнее: "+better+".":r.loss<=220?"🤔 Неточность. Лучше было: "+better+".":"❌ Ошибка. Лучше было: "+better+". Можно нажать «Назад» и переиграть.";
+  review=`Ваш ход ${algebra(m.from)}–${algebra(m.to)}: ${review}`;render();
+ });
+}
+function coach(){
+ $("coach").hidden=!learning()||mode==="lesson";
+ if(!learning())return;
+ const me=mode==="bot"?human:"w",risk=lessonDone?[]:threatened(state,me),lines=[];
+ for(const i of risk){const el=squareEl(i);if(el)el.className+=" threat";}
+ if(tip)for(const i of [tip.from,tip.to]){const el=squareEl(i);if(el)el.className+=" tip";}
+ if(mode==="lesson")return;
+ if(review)lines.push(review);
+ if(risk.length)lines.push("⚠️ Под ударом: "+risk.map(i=>NAMES[state.b[i].toLowerCase()]+" "+algebra(i)).join(", ")+".");
+ if(selected!==null)lines.push(RULES[state.b[selected].toLowerCase()]);
+ if(tipText)lines.push(tipText);
+ $("coachText").textContent=lines.join(" ")||"Ходите — я разберу каждый ваш ход.";
+}
+// уроки: позиция, задание и проверка
+const LESSONS=[
+ ["Пешка","Сделайте пешкой первый ход сразу на 2 клетки.",{h1:"K",h8:"k",e2:"P"},m=>m.from===52&&m.to===36],
+ ["Конь","Конь прыгает буквой «Г». Заберите пешку конём.",{h1:"K",h8:"k",b1:"N",c3:"p"},m=>m.to===42],
+ ["Слон","Слон ходит по диагонали. Заберите пешку слоном.",{h1:"K",h8:"k",c1:"B",g5:"p"},m=>m.to===30],
+ ["Ладья","Ладья ходит по прямой. Заберите коня ладьёй.",{h1:"K",h8:"k",a1:"R",a7:"n"},m=>m.to===8],
+ ["Ферзь","Ферзь ходит по прямым и диагоналям. Заберите пешку.",{a1:"K",h8:"k",d1:"Q",h5:"p"},m=>m.to===31],
+ ["Рокировка","Сделайте рокировку: нажмите на короля, а затем на ладью или на клетку через одну от него.",{e1:"K",h1:"R",e8:"k"},m=>m.castle,"K"],
+ ["Шах","Вашему королю шах. Спасите его любым разрешённым ходом.",{e1:"K",e8:"r",a8:"k",b4:"B"},()=>true],
+ ["Мат","Поставьте мат в один ход: чёрный король заперт своими пешками.",{g1:"K",a1:"R",g8:"k",f7:"p",g7:"p",h7:"p"},(m,n)=>inCheck(n)&&!legalMoves(n).length],
+ ["Вилка","Напасть сразу на две фигуры — это вилка. Напади конём на короля и ладью.",{h1:"K",b5:"N",e8:"k",a8:"r"},m=>m.to===10],
+ ["Мат ферзём","Поставьте мат ферзём. Король поможет его защитить.",{g6:"K",a7:"Q",g8:"k"},(m,n)=>inCheck(n)&&!legalMoves(n).length]
+];
+const solved=new Set();
+function lessonButtons(){
+ $("lessons").innerHTML="";
+ LESSONS.forEach((l,k)=>{const b=document.createElement("button");b.textContent=(solved.has(k)?"✓ ":"")+(k+1);b.title=l[0];b.className=(k===lesson?"on ":"")+(solved.has(k)?"done":"");b.onclick=()=>openLesson(k);$("lessons").appendChild(b);});
+}
+function openLesson(k){
+ stopBot();clearTimeout(lessonTimer);mode="lesson";human="w";flipped=false;lesson=k;restart();
+ const [title,task,pieces,,castle]=LESSONS[k],b=Array(64).fill(".");
+ for(const at in pieces)b[(8-at[1])*8+at.charCodeAt(0)-97]=pieces[at];
+ state={b,turn:"w",castle:castle||"",ep:-1,half:0,full:1};
+ $("tag").textContent="УРОК";$("trainBox").hidden=true;$("lessonText").textContent=`Урок ${k+1}. ${title}. ${task}`;lessonButtons();render();
+}
+function checkLesson(m){
+ const k=lesson,ok=LESSONS[k][3](m,state);lessonDone=true;
+ if(ok){solved.add(k);$("lessonText").textContent=solved.size===LESSONS.length?"🏆 Все уроки пройдены! Сыграйте партию с тренером.":"✅ Верно! Выберите следующий урок.";lessonButtons();render();}
+ else{$("lessonText").textContent="Пока не то. Попробуйте ещё раз.";lessonTimer=setTimeout(()=>{if(mode==="lesson"&&lesson===k)openLesson(k);},1200);}
+}
+function training(){
+ stopBot();clearTimeout(lessonTimer);mode="bot";human="w";lesson=null;applyMode();restart();
+ $("tag").textContent="ТРЕНЕР";$("trainBox").hidden=false;$("lessonText").textContent="Играйте белыми. Тренер разберёт каждый ход и подскажет.";lessonButtons();
+}
+function openTab(name){
+ if(name===tab)return;
+ if(name==="learn"&&mode==="online"){netStatus("Обучение недоступно во время игры по ссылке. Выберите другого соперника.",$("link").value);return;}
+ stopBot();stopCoach();hideWin();hidePromotion();clearTimeout(lessonTimer);tab=name;
+ $("tabPlay").className=name==="play"?"on":"";$("tabLearn").className=name==="learn"?"on":"";
+ $("school").hidden=name!=="learn";$("setup").hidden=name==="learn";
+ if(name==="learn"){saved={state,history,lastMove,mode,human,flipped};openLesson(lesson??0);return;}
+ ({state,history,lastMove,mode,human}=saved);const f=saved.flipped;
+ lessonDone=false;selected=null;legalTargets=[];applyMode();flipped=f;render();askBot();
+}
+
+// --- Бот: альфа-бета с таблицей позиций и досчётом разменов ---
+function think(s,cfg,seen,only){
+ const VAL={p:100,n:320,b:330,r:500,q:900,k:0},STOP={},table=new Map(),killers=[];
+ let deadline=Infinity,nodes=0;
+ function evaluate(s){
+  let score=0,material=0;const kings={},pawns={w:Array(10).fill(0),b:Array(10).fill(0)},rooks=[],bishops={w:0,b:0};
+  for(let i=0;i<64;i++){const p=s.b[i];if(p===".")continue;material+=VAL[p.toLowerCase()];if(p==="P")pawns.w[(i&7)+1]++;if(p==="p")pawns.b[(i&7)+1]++;}
+  const end=material<2600;
+  for(let i=0;i<64;i++){
+   const p=s.b[i];if(p===".")continue;
+   const t=p.toLowerCase(),w=p!==t,col=w?"w":"b",r=i>>3,c=i&7,center=7-Math.abs(r-3.5)-Math.abs(c-3.5),adv=w?6-r:r-1;
+   let v=VAL[t];
+   if(t==="p"){
+    v+=adv*(end?15:5)+(c===3||c===4?adv*6:0);
+    if(pawns[col][c+1]>1)v-=12;
+    if(!pawns[col][c]&&!pawns[col][c+2])v-=14;
+   }
+   else if(t==="n"||t==="b"){v+=center*8-(adv<0?20:0);if(t==="b"&&++bishops[col]===2)v+=35;}
+   else if(t==="q")v+=center*2;
+   else if(t==="r"){v+=adv===5?20:0;if(!pawns[col][c+1])v+=18;}
+   else{kings[col]={r,c};v+=end?center*10:(adv<0?30:-adv*20)+(c<3||c>5?20:0);}
+   score+=w?v:-v;
+  }
+  if(end&&Math.abs(score)>300){
+   const a=kings[score>0?"w":"b"],d=kings[score>0?"b":"w"];
+   const bonus=(Math.abs(d.r-3.5)+Math.abs(d.c-3.5))*15+(14-Math.abs(a.r-d.r)-Math.abs(a.c-d.c))*6;
+   score+=score>0?bonus:-bonus;
+  }
+  return s.turn==="w"?score:-score;
+ }
+ const same=(a,b)=>a&&b&&a.from===b.from&&a.to===b.to;
+ const rank=(s,m,first,ply)=>same(m,first)?100000:(s.b[m.to]!=="."?10*VAL[s.b[m.to].toLowerCase()]-VAL[s.b[m.from].toLowerCase()]+10000:0)+(m.promo?9000:0)+(same(m,killers[ply])?5000:0);
+ const ordered=(s,list,first,ply)=>list.sort((a,b)=>rank(s,b,first,ply)-rank(s,a,first,ply));
+ function tick(){if(++nodes%256===0&&Date.now()>deadline)throw STOP;}
+ function quiet(s,alpha,beta,left){
+  tick();const stand=evaluate(s);
+  if(stand>=beta||!left)return stand;
+  if(stand>alpha)alpha=stand;
+  for(const m of ordered(s,pseudo(s).filter(m=>s.b[m.to]!=="."))){
+   const n=apply(s,{...m,promo:s.b[m.from].toLowerCase()==="p"&&(m.to<8||m.to>=56)});
+   if(inCheck(n,s.turn))continue;
+   const v=-quiet(n,-beta,-alpha,left-1);
+   if(v>=beta)return v;if(v>alpha)alpha=v;
+  }
+  return alpha;
+ }
+ function search(s,depth,alpha,beta,ply){
+  tick();
+  if(cfg.q&&ply<12&&inCheck(s))depth++; // шахи досчитываем глубже
+  if(depth<=0){
+   if(inCheck(s)&&!legalMoves(s).length)return -100000+ply;
+   return cfg.q?quiet(s,alpha,beta,6):evaluate(s);
+  }
+  if(s.half>=100)return 0;
+  const key=positionKey(s),hit=table.get(key),start=alpha;
+  if(hit&&hit.depth>=depth&&Math.abs(hit.v)<90000&&(hit.flag===0||(hit.flag>0&&hit.v>=beta)||(hit.flag<0&&hit.v<=alpha)))return hit.v;
+  const list=ordered(s,legalMoves(s),hit&&hit.move,ply);
+  if(!list.length)return inCheck(s)?-100000+ply:0;
+  let best=-Infinity,move=null;
+  for(const m of list){
+   const v=-search(apply(s,m),depth-1,-beta,-alpha,ply+1);
+   if(v>best){best=v;move=m;}
+   if(v>alpha)alpha=v;
+   if(alpha>=beta){if(s.b[m.to]===".")killers[ply]=m;break;}
+  }
+  if(table.size>200000)table.clear();
+  table.set(key,{depth,v:best,move,flag:best>=beta?1:best<=start?-1:0});
+  return best;
+ }
+ let root=ordered(s,legalMoves(s)).flatMap(m=>m.promo?["q","r","b","n"].map(p=>({...m,promotion:p})):[m]);
+ if(only)root=root.filter(m=>same(m,only)&&(!m.promo||m.promotion===only.promotion));
+ if(!root.length)return null;
+ if(cfg.random&&Math.random()<cfg.random)return root[Math.random()*root.length|0];
+ const started=Date.now();let best={...root[0],score:0,depth:1};
+ for(let depth=1;depth<=cfg.depth;depth++){
+  deadline=depth>1?started+cfg.time:Infinity;
+  const scored=[];let alpha=-Infinity;
+  try{
+   for(const m of root){
+    const n=apply(s,m,m.promotion||"q");
+    const v=seen.includes(positionKey(n))?0:-search(n,depth-1,-Infinity,cfg.noise?Infinity:-alpha,1);
+    // ход с оценкой не выше alpha — лишь верхняя граница, поэтому не выбираем его
+    scored.push({m,v,pick:cfg.noise?v+Math.random()*cfg.noise:v>alpha?v:-Infinity});
+    if(v>alpha)alpha=v;
+   }
+  }catch(e){if(e!==STOP)throw e;break;}
+  scored.sort((a,b)=>b.pick-a.pick);
+  best={...scored[0].m,score:scored[0].v,depth};root=scored.map(x=>x.m);
+  if(Math.abs(best.score)>90000)break;
+ }
+ return best;
+}
+// 10 уровней: глубина, разброс оценки, лимит времени, досчёт разменов, доля случайных ходов
+const LEVELS=[["Новичок",1,150,0,false,.6],["Ученик",1,150,0,false,.3],["Лёгкий",1,70,0,false],["Любитель",2,60,2000,true],["Средний",2,20,2000,true],["Уверенный",3,20,2500,true],["Сильный",3,0,3000,true],["Эксперт",4,0,4000,true],["Мастер",6,0,6000,true],["Максимум",30,0,10000,true]]
+ .map(([name,depth,noise,time,q,random])=>({name,depth,noise,time,q,random}));
+// расчёт в отдельном потоке, чтобы экран не замирал; возвращает функцию отмены
+function compute(args,task,done){
+ let worker=null,timer=0,off=false;
+ const local=()=>{timer=setTimeout(()=>{if(!off)done(task(...args));},350);};
+ try{
+  const src=[clone,side,sq,inside,findKing,attacked,inCheck,pseudo,apply,legalMoves,positionKey,think].map(String).join("\n")+(task===think?"":"\n"+task)+`\nonmessage=e=>postMessage(${task.name}(...e.data));`;
+  const url=URL.createObjectURL(new Blob([src],{type:"text/javascript"}));
+  worker=new Worker(url);URL.revokeObjectURL(url);
+  worker.onmessage=e=>{worker.terminate();if(!off)done(e.data);};
+  worker.onerror=e=>{e.preventDefault();worker.terminate();if(!off)local();};
+  worker.postMessage(args);
+ }catch(e){local();}
+ return ()=>{off=true;clearTimeout(timer);if(worker)worker.terminate();};
+}
+let mode="friend",human="w",botStop=null,botTimer=0,botRun=0;
+const botTurn=()=>mode==="bot"&&state.turn!==human;
+function stopBot(){botRun++;clearTimeout(botTimer);if(botStop)botStop();botStop=null;}
+function askBot(){
+ stopBot();
+ if(!botTurn()||insufficient(state)||!legalMoves(state).length)return;
+ const run=botRun,cfg=LEVELS[$(learning()?"trainLevel":"level").value-1],started=Date.now();
+ botStop=compute([state,cfg,history.map(h=>positionKey(h.state))],think,m=>{
+  if(run===botRun&&m)botTimer=setTimeout(()=>{if(run===botRun){stopBot();doMove(m);}},Math.max(0,600-(Date.now()-started)));
+ });
+}
+const calm=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+const squareEl=i=>$("board").children[flipped?63-i:i];
+function animate(el,frames,ms){if(el&&el.animate&&!calm())return el.animate(frames,{duration:ms,easing:"ease-in-out",fill:"backwards"});}
+// фигура уже стоит на новой клетке: анимируем её путь от старой
+function slide(from,to){
+ const a=squareEl(from),b=squareEl(to);if(!a||!b||!a.getBoundingClientRect)return;
+ const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
+ animate(b.firstElementChild,[{transform:`translate(${x.left-y.left}px,${x.top-y.top}px)`},{transform:"translate(0,0)"}],280);
+}
+function slideMove(m,back){
+ const go=(a,b)=>back?slide(b,a):slide(a,b);go(m.from,m.to);
+ if(m.castle)go(m.to>m.from?m.from+3:m.from-4,m.to>m.from?m.from+1:m.from-1);
+}
+// взятая фигура уменьшается и исчезает
+function vanish(i,p){
+ const el=squareEl(i);if(!el||!el.animate||calm())return;
+ const g=document.createElement("span");g.className="ghost "+(side(p)==="w"?"whitepiece":"blackpiece");g.textContent=GLYPH[p];el.appendChild(g);
+ const a=animate(g,[{transform:"scale(1)",opacity:1},{transform:"scale(1.6) rotate(25deg)",opacity:0}],450);a.onfinish=()=>g.remove();
+}
+function shakeKing(){animate(squareEl(findKing(state,state.turn)),[0,-7,7,-5,5,0].map(x=>({transform:`translateX(${x}px)`})),450);}
+let winTimer=0;
+function render(){
+ const board=$("board");board.innerHTML="";
+ for(let visual=0;visual<64;visual++){
+  let r=visual>>3,c=visual&7;if(flipped){r=7-r;c=7-c;}let i=sq(r,c),p=state.b[i],btn=document.createElement("button");
+  btn.className="sq "+((r+c)%2?"dark":"light");if(selected===i)btn.classList.add("selected");if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add("last");
+  if(legalTargets.includes(i))btn.classList.add(state.b[i]==="."?"legal":"capture");
+  if(isMate()&&i===findKing(state,state.turn))btn.classList.add("mated");
+  // координаты ставятся по краю экрана, чтобы оставаться на месте после переворота
+  btn.innerHTML=(p==="."?"":`<span class="${side(p)==="w"?"whitepiece":"blackpiece"}">${GLYPH[p]}</span>`)+((visual%8===0)?`<span class="coord rank">${8-r}</span>`:"")+((visual>=56)?`<span class="coord file">${"abcdefgh"[c]}</span>`:"");
+  btn.addEventListener("click",()=>clickSquare(i));board.appendChild(btn);
+ }
+ $("turn").textContent=state.turn==="w"?"♔\uFE0E Ход белых":"♚\uFE0E Ход чёрных";$("count").textContent="Ходов: "+history.length;$("status").textContent=statusText();
+ $("restart").disabled=$("again").disabled=mode==="online"&&guest;
+ $("undo").disabled=mode==="lesson"?true:mode==="online"?!pending:!pending&&history.length<(mode==="bot"&&human==="b"?2:1);$("moves").textContent=history.length?history.map((h,i)=>`${i%2===0?Math.floor(i/2)+1+". ":""}${h.san}`).join("  "):"История ходов появится здесь.";
+ $("hint").textContent=botTurn()&&legalMoves(state).length&&!insufficient(state)?"Бот думает…":mode==="online"&&!online?"Ждём соединения":waiting()?"Ход друга":inCheck(state)?"Король под шахом": "Выбери фигуру, затем клетку назначения";
+ coach();
+}
+const rookOf=m=>m.to>m.from?m.from+3:m.from-4;
+function clickSquare(i){
+ if(pending||botTurn()||waiting()||insufficient(state)||(mode==="lesson"&&(lessonDone||state.turn!=="w")))return;
+ const moves=legalMoves(state);
+ if(selected!==null){let options=moves.filter(m=>m.from===selected&&(m.to===i||(m.castle&&rookOf(m)===i)));if(options.length){let m=options[0];if(m.promo){showPromotion(m);return;}doMove(m);return;}}
+ if(side(state.b[i])===state.turn){selected=i;legalTargets=moves.filter(m=>m.from===i).flatMap(m=>m.castle?[m.to,rookOf(m)]:[m.to]);}else{selected=null;legalTargets=[];}render();
+}
+function hidePromotion(){pending=null;const el=$("promo");el.classList.remove("show");el.innerHTML="";}
+function showPromotion(m){
+ hidePromotion();pending=m;const el=$("promo"),title=document.createElement("b");title.textContent="Превращение пешки:";el.appendChild(title);el.classList.add("show");
+ for(const p of ["q","r","b","n"]){let b=document.createElement("button");b.textContent=GLYPH[state.turn==="w"?p.toUpperCase():p];b.title=({q:"Ферзь",r:"Ладья",b:"Слон",n:"Конь"})[p];b.onclick=()=>{hidePromotion();doMove({...m,promotion:p});};el.appendChild(b);}
+ selected=null;legalTargets=[];render();
+}
+function doMove(m,remote){let before=clone(state),after=apply(state,m,m.promotion||"q");history.push({state:before,san:notation(m,before,after),prevMove:lastMove,move:m});if(tipStop)tipStop();tip=null;tipText="";state=after;lastMove=m;selected=null;legalTargets=[];render();
+ slideMove(m);
+ const taken=m.ep?m.to+(before.turn==="w"?8:-8):m.to;if(before.b[taken]!==".")vanish(taken,before.b[taken]);
+ if(inCheck(state))shakeKing();
+ animate($("turn"),[{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],300);
+ // пауза, чтобы был виден последний ход
+ if(mode==="lesson"){checkLesson(m);return;}
+ if(learning()&&before.turn===human)startReview(before,m);
+ if(isMate())winTimer=setTimeout(showWin,800);
+ if(mode==="online"&&!remote)send({t:"move",n:history.length-1,...packMove(m)});
+ askBot();}
+function undo(){
+ if($("undo").disabled)return;stopCoach();
+ stopBot();hideWin();
+ // пока выбирается фигура, «Назад» только отменяет этот выбор
+ if(pending)hidePromotion();
+ else if(history.length){const undone=lastMove;let h;do{h=history.pop();state=h.state;lastMove=h.prevMove;}while(history.length&&botTurn());selected=null;legalTargets=[];render();slideMove(undone,true);return;}
+ selected=null;legalTargets=[];render();
+}
+function restart(){stopBot();stopCoach();lessonDone=false;state=initial();history=[];selected=null;legalTargets=[];lastMove=null;hidePromotion();hideWin();render();
+ [...$("board").children].forEach((el,k)=>animate(el.firstElementChild&&el.firstElementChild.className!=="coord rank"?el.firstElementChild:null,[{transform:"translateY(-30px) scale(.4)",opacity:0},{transform:"none",opacity:1}],250+(k%8)*40));
+ askBot();}
+function newGame(){if(mode==="lesson"){openLesson(lesson);return;}if(mode==="online"&&guest)return;restart();if(mode==="online")sendSync();}
+let armed="";
+function setup(){
+ const oldMode=mode,oldHuman=human,nm=$("mode").value,nh=$("color").value;
+ const choice=nm+nh;
+ if(history.length&&armed!==choice){armed=choice;$("mode").value=oldMode;$("color").value=oldHuman;$("status").textContent="Партия идёт. Выберите этот вариант ещё раз, чтобы начать новую.";return;}
+ armed="";
+ mode=nm;human=nh;
+ applyMode();restart();
+ if(mode==="online"){if(oldMode==="online"&&conn)sendSync();else startNet("");}else stopNet();
+}
+function applyMode(){
+ flipped=mode!=="friend"&&human==="b";
+ $("levelBox").hidden=mode!=="bot";if(mode==="lesson")return;$("colorBox").hidden=mode==="friend";$("net").hidden=mode!=="online";
+ $("tag").textContent={friend:"FRIEND MODE",bot:"BOT MODE",online:"ONLINE"}[mode];
+}
+$("mode").onchange=$("color").onchange=setup;$("level").onchange=()=>{if(botTurn())askBot();};
+$("tipBtn").onclick=askTip;$("tabPlay").onclick=()=>openTab("play");$("tabLearn").onclick=()=>openTab("learn");$("train").onclick=training;
+for(const [id,def] of [["level",4],["trainLevel",3]]){LEVELS.forEach((l,k)=>{const o=document.createElement("option");o.value=k+1;o.textContent=`${k+1} · ${l.name}`;$(id).appendChild(o);});$(id).value=def;}
+$("trainLevel").onchange=()=>{if(botTurn())askBot();};
+$("share").onclick=()=>{const url=$("link").value;if(navigator.share)navigator.share({title:"KroN CHESS",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{$("share").textContent="Скопировано";});else $("link").select();};
+$("undo").onclick=undo;$("again").onclick=newGame;$("close").onclick=hideWin;$("restart").onclick=newGame;$("flip").onclick=()=>{flipped=!flipped;render();animate($("board"),[{transform:"rotate(180deg) scale(.85)"},{transform:"rotate(0) scale(1)"}],450);};restart();
+const toGame=name=>{openTab(name);$("game").scrollIntoView();};
+$("goPlay").onclick=()=>toGame("play");$("goLearn").onclick=()=>toGame("learn");
+const invite=(location.hash.match(/^#room=([\w-]+)$/)||[])[1];
+if(invite){mode="online";guest=true;$("mode").value="online";$("mode").disabled=$("color").disabled=true;applyMode();restart();startNet(invite);$("game").scrollIntoView();}
+</script>
+</body></html>
