@@ -59,7 +59,7 @@ main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-co
  <header class="hero">
   <h1>Сыграйте с другом, ботом <span>или научитесь с нуля</span></h1>
   <p>Шахматы прямо в браузере. Без регистрации и установки.</p>
-  <div class="cta"><button class="primary" id="goPlay">Играть</button><button id="goLearn">Учиться</button></div>
+  <div class="cta"><button class="primary" id="goPlay">Играть</button><button id="goOnline">🌐 Играть онлайн</button><button id="goLearn">Учиться</button></div>
   <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
  </header>
  <div id="game">
@@ -203,7 +203,7 @@ function showWin(){
 function hideWin(){clearTimeout(winTimer);$("win").classList.remove("show");$("confetti").innerHTML="";}
 function isMate(){return inCheck(state)&&!legalMoves(state).length;}
 // --- Игра по ссылке: прямое соединение телефонов через PeerJS ---
-let peer=null,conn=null,online=false,guest=false;
+let peer=null,conn=null,online=false,guest=false,netRoom="",netTimer=0,myId="",idTries=0;
 const waiting=()=>mode==="online"&&(!online||state.turn!==human);
 const packMove=m=>({from:m.from,to:m.to,promotion:m.promotion||"q"});
 function netStatus(text,link){
@@ -220,10 +220,15 @@ function receive(d){
  else if(d.t==="move"&&d.n===history.length&&state.turn!==human)playRemote(d);
 }
 function wire(c){
- conn=c;
- c.on("open",()=>{if(c!==conn)return;online=true;netStatus("Соединение установлено. Приятной игры!");if(!guest)sendSync();render();});
+ const old=conn;conn=c;online=false;if(old&&old!==c)old.close();
+ c.on("open",()=>{if(c!==conn)return;clearTimeout(netTimer);online=true;netStatus("Соединение установлено. Приятной игры!");if(!guest)sendSync();render();});
  c.on("data",d=>{if(c===conn)receive(d);});
- const lost=()=>{if(c!==conn)return;online=false;netStatus(guest?"Связь потеряна. Обновите страницу, чтобы переподключиться.":"Друг отключился. Ждём его по той же ссылке.",guest?"":$("link").value);render();};
+ const lost=()=>{
+  if(c!==conn)return;online=false;
+  if(guest){netStatus("Связь потеряна. Переподключаемся…");clearTimeout(netTimer);netTimer=setTimeout(join,2000);}
+  else netStatus("Друг отключился. Ждём его по той же ссылке.",inviteLink(myId));
+  render();
+ };
  c.on("close",lost);c.on("error",lost);
 }
 function loadPeer(done){
@@ -231,23 +236,54 @@ function loadPeer(done){
  const el=document.createElement("script");el.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
  el.onload=done;el.onerror=()=>netStatus("Не удалось загрузить модуль связи. Проверьте интернет.");document.head.appendChild(el);
 }
-function stopNet(){const p=peer;peer=conn=null;online=false;if(p)p.destroy();}
-function startNet(room){
- stopNet();guest=!!room;
+// код комнаты переживает перезагрузку страницы, чтобы отправленная ссылка не устарела
+function roomId(fresh){
+ let id="";
+ try{if(!fresh)id=sessionStorage.getItem("kron-room")||"";}catch(e){}
+ if(!id){id="kron-"+Math.random().toString(36).slice(2,12);try{sessionStorage.setItem("kron-room",id);}catch(e){}}
+ return id;
+}
+const inviteLink=id=>location.href.split("#")[0]+"#room="+id;
+// гость повторяет попытки, пока не дозвонится: телефон друга мог «уснуть»
+function join(){
+ clearTimeout(netTimer);
+ if(mode!=="online"||!guest||online||!peer||peer.destroyed)return;
+ netTimer=setTimeout(join,8000);
+ if(peer.disconnected)return peer.reconnect();
+ const c=peer.connect(netRoom,{reliable:true});if(c)wire(c);
+}
+// после сворачивания браузера заново выходим на связь с тем же кодом
+function revive(){
+ if(mode!=="online"||!peer||peer.destroyed)return;
+ if(peer.disconnected)peer.reconnect();
+ else if(guest&&!online)join();
+}
+function stopNet(){const p=peer;peer=conn=null;online=false;clearTimeout(netTimer);if(p)p.destroy();}
+function startNet(room,fresh){
+ stopNet();guest=!!room;netRoom=room;
  if(!location.protocol.startsWith("http")){netStatus("Ссылка заработает, когда файл будет выложен в интернет (например, на GitHub Pages). Сейчас он открыт прямо с телефона.");return;}
  netStatus("Подключаемся…");
  loadPeer(()=>{
   if(mode!=="online"||peer)return;
-  const me=peer=new Peer();
+  const me=peer=room?new Peer():new Peer(roomId(fresh));
   me.on("open",id=>{
    if(me!==peer)return;
-   if(room)wire(me.connect(room,{reliable:true}));
-   else netStatus("Отправьте ссылку другу и не закрывайте эту страницу.",location.href.split("#")[0]+"#room="+id);
+   if(room)return join();
+   myId=id;idTries=0;if(!online)netStatus("Отправьте ссылку другу. Пока играете, не закрывайте эту страницу.",inviteLink(id));
   });
-  me.on("connection",c=>{if(me!==peer||room)return c.close();if(conn)conn.close();online=false;wire(c);});
-  me.on("error",e=>{if(me===peer)netStatus(e.type==="peer-unavailable"?"Игра не найдена. Попросите у друга новую ссылку.":"Не получилось соединиться. Попробуйте другую сеть.");});
+  me.on("connection",c=>{if(me!==peer||room)return c.close();wire(c);});
+  me.on("disconnected",()=>setTimeout(()=>{if(me===peer)revive();},2000));
+  me.on("error",e=>{
+   if(me!==peer)return;
+   if(e.type==="peer-unavailable")return netStatus("Друг пока не в сети. Пусть откроет игру, мы продолжаем пробовать.");
+   // старый код ещё занят после перезагрузки: пробуем его снова, потом берём новый
+   if(e.type==="unavailable-id")return netTimer=setTimeout(()=>{if(me===peer)startNet("",++idTries>3);},3000);
+   if(!online)netStatus("Не получается соединиться. Пробуем ещё раз…",!room&&myId&&!me.destroyed?inviteLink(myId):"");
+   if(me.destroyed)netTimer=setTimeout(()=>{if(me===peer)startNet(netRoom);},5000);
+  });
  });
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)revive();});
 
 // --- Обучение ---
 let tab="play",lesson=null,lessonDone=false,lessonTimer=0,saved=null,review="",reviewStop=null;
@@ -578,7 +614,13 @@ $("trainLevel").onchange=()=>{if(botTurn())askBot();};
 $("share").onclick=()=>{const url=$("link").value;if(navigator.share)navigator.share({title:"KroN CHESS",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{$("share").textContent="Скопировано";});else $("link").select();};
 $("undo").onclick=undo;$("again").onclick=newGame;$("close").onclick=hideWin;$("restart").onclick=newGame;$("flip").onclick=()=>{flipped=!flipped;render();animate($("board"),[{transform:"rotate(180deg) scale(.85)"},{transform:"rotate(0) scale(1)"}],450);};restart();
 const toGame=name=>{openTab(name);$("game").scrollIntoView();};
-$("goPlay").onclick=()=>toGame("play");$("goLearn").onclick=()=>toGame("learn");
+$("goPlay").onclick=()=>toGame("play");
+$("goOnline").onclick=()=>{
+ openTab("play");if(mode!=="online"){$("mode").value="online";setup();}
+ $(mode==="online"?"net":"status").scrollIntoView({block:"center"});
+};
+// ссылка-приглашение, открытая в уже загруженной вкладке
+window.addEventListener("hashchange",()=>{if(/^#room=/.test(location.hash))location.reload();});$("goLearn").onclick=()=>toGame("learn");
 const invite=(location.hash.match(/^#room=([\w-]+)$/)||[])[1];
 if(invite){mode="online";guest=true;$("mode").value="online";$("mode").disabled=$("color").disabled=true;applyMode();restart();startNet(invite);$("game").scrollIntoView();}
 </script>
