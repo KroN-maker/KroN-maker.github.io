@@ -33,6 +33,7 @@ class SnowWallpaperService : WallpaperService() {
         private var widthPx = 1
         private var heightPx = 1
         private var backgroundShader: Shader? = null
+        private var lastFrameNanos = 0L
 
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(115, 205, 255) }
         private val icePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -63,6 +64,7 @@ class SnowWallpaperService : WallpaperService() {
             )
             backgroundPaint.shader = backgroundShader
             createFlakes()
+            lastFrameNanos = 0L
             drawFrame()
         }
 
@@ -89,12 +91,19 @@ class SnowWallpaperService : WallpaperService() {
 
         override fun onVisibilityChanged(visibleNow: Boolean) {
             visible = visibleNow
-            if (visible) drawFrame() else handler.removeCallbacks(drawTask)
+            if (visible) {
+                lastFrameNanos = 0L
+                drawFrame()
+            } else {
+                handler.removeCallbacks(drawTask)
+                lastFrameNanos = 0L
+            }
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
             visible = false
             handler.removeCallbacks(drawTask)
+            lastFrameNanos = 0L
             super.onSurfaceDestroyed(holder)
         }
 
@@ -123,6 +132,12 @@ class SnowWallpaperService : WallpaperService() {
         private fun drawFrame() {
             handler.removeCallbacks(drawTask)
             if (!visible) return
+            val now = System.nanoTime()
+            val deltaSeconds = if (lastFrameNanos == 0L) 1f / 60f
+                else ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+            lastFrameNanos = now
+            val frameScale = deltaSeconds * 60f
+
             val holder = surfaceHolder
             var canvas: Canvas? = null
             try {
@@ -133,9 +148,9 @@ class SnowWallpaperService : WallpaperService() {
 
                     for (f in flakes) {
                         drawSnowflake(canvas, f)
-                        f.y += f.speed
-                        f.x += f.drift
-                        f.rotation = (f.rotation + f.spin + 360f) % 360f
+                        f.y += f.speed * frameScale
+                        f.x += f.drift * frameScale
+                        f.rotation = (f.rotation + f.spin * frameScale + 360f) % 360f
                         if (f.y > heightPx + 16) {
                             f.y = -16f
                             f.x = Random.nextFloat() * widthPx
@@ -147,7 +162,7 @@ class SnowWallpaperService : WallpaperService() {
             } finally {
                 if (canvas != null) holder.unlockCanvasAndPost(canvas)
             }
-            handler.postDelayed(drawTask, 33L)
+            handler.postDelayed(drawTask, 16L)
         }
     }
 }
