@@ -21,6 +21,8 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+private data class Flake(var x: Float, var y: Float, var radius: Float, var speed: Float, var drift: Float, var phase: Float)
+
 class SnowOverlayService : Service() {
     private lateinit var wm: WindowManager
     private var snowView: SnowView? = null
@@ -83,7 +85,6 @@ class SnowOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private inner class SnowView : View(this@SnowOverlayService), Choreographer.FrameCallback {
-        private data class Flake(var x: Float, var y: Float, var radius: Float, var speed: Float, var drift: Float, var phase: Float)
         private val prefs = getSharedPreferences("snow", MODE_PRIVATE)
         private val bins = 100
         private val bank = FloatArray(bins)
