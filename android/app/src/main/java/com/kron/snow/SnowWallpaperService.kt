@@ -12,6 +12,8 @@ import kotlin.random.Random
 class SnowWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = SnowEngine()
 
+    private data class Flake(var x: Float, var y: Float, var radius: Float, var speed: Float, var drift: Float)
+
     inner class SnowEngine : Engine() {
         private val handler = Handler(Looper.getMainLooper())
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -25,7 +27,6 @@ class SnowWallpaperService : WallpaperService() {
             }
         }
 
-        private data class Flake(var x: Float, var y: Float, var radius: Float, var speed: Float, var drift: Float)
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
