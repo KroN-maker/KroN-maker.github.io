@@ -8,6 +8,7 @@ import android.graphics.Shader
 import android.os.Handler
 import android.os.Looper
 import android.service.wallpaper.WallpaperService
+import android.view.Surface
 import android.view.SurfaceHolder
 import kotlin.math.max
 import kotlin.random.Random
@@ -56,6 +57,10 @@ class SnowWallpaperService : WallpaperService() {
             super.onSurfaceChanged(holder, format, width, height)
             widthPx = width
             heightPx = height
+            // Ask Android to use a 120 Hz display mode when the device supports it.
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                holder.surface.setFrameRate(120f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
             backgroundShader = LinearGradient(
                 0f, 0f, width.toFloat(), height.toFloat(),
                 intArrayOf(Color.rgb(5, 13, 31), Color.rgb(13, 35, 65), Color.rgb(8, 19, 39)),
@@ -134,7 +139,7 @@ class SnowWallpaperService : WallpaperService() {
             if (!visible) return
             val now = System.nanoTime()
             val deltaSeconds = if (lastFrameNanos == 0L) 1f / 60f
-                else ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                else ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.025f)
             lastFrameNanos = now
             val frameScale = deltaSeconds * 60f
 
@@ -162,7 +167,8 @@ class SnowWallpaperService : WallpaperService() {
             } finally {
                 if (canvas != null) holder.unlockCanvasAndPost(canvas)
             }
-            handler.postDelayed(drawTask, 16L)
+            // 8 ms cadence targets approximately 120 frames per second.
+            handler.postDelayed(drawTask, 8L)
         }
     }
 }
